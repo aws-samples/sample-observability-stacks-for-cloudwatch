@@ -1,0 +1,10 @@
+export { IndexedLogGroup } from './indexed-log-group.js';
+export type { IndexedLogGroupProps, FieldIndexDefinition } from './indexed-log-group.js';
+export { LambdaWithLogGroup } from './lambda-with-log-group.js';
+export type { LambdaWithLogGroupProps } from './lambda-with-log-group.js';
+export { FifoQueueWithDlq } from './fifo-queue-with-dlq.js';
+export type { FifoQueueWithDlqProps } from './fifo-queue-with-dlq.js';
+export { CloudTrailWithBucket } from './cloudtrail-with-bucket.js';
+export type { CloudTrailWithBucketProps } from './cloudtrail-with-bucket.js';
+export { MetricFilterAlarm } from './metric-filter-alarm.js';
+export type { MetricFilterAlarmProps } from './metric-filter-alarm.js';

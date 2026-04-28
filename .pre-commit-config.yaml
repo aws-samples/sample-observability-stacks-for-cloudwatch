@@ -1,0 +1,31 @@
+repos:
+  - repo: https://github.com/awslabs/automated-security-helper.git
+    rev: v3.2.6
+    hooks:
+      - id: ash
+        name: scan files using ash
+        stages: [manual]
+        args: ['--scanners', 'checkov,npm-audit,bandit,detect-secrets,cdk-nag,semgrep']
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.11.12
+    hooks:
+      - id: ruff
+        name: ruff lint
+      - id: ruff-format
+        name: ruff format
+
+  - repo: local
+    hooks:
+      - id: eslint
+        name: eslint
+        entry: npx eslint
+        language: system
+        files: \.(ts|tsx)$
+        types: [file]
+      - id: prettier
+        name: prettier
+        entry: npx prettier --check
+        language: system
+        files: \.(ts|tsx|mjs)$
+        types: [file]

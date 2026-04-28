@@ -1,0 +1,21 @@
+target-version = "py312"
+line-length = 88
+indent-width = 4
+src = ["app"]
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S"]
+ignore = [
+    "E501",   # Line too long — handled by formatter
+    "S311",   # random for non-crypto — this is a demo app generating synthetic data
+    "S110",   # try-except-pass — intentional in cleanup handlers
+    "S310",   # URL open audit — internal network scanner by design
+]
+
+[lint.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
+docstring-code-format = true
