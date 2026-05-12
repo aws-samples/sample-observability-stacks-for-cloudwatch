@@ -62,7 +62,7 @@ const PHASE_TIPS: Record<string, { background?: string; alarms: string[]; querie
   },
   reconnaissance: {
     background:
-      'The Network Scanner Lambda performs a wide port sweep against the victim instance, generating single-packet SYN probes that appear as Blocked entries in VPC flow logs.',
+      'The Network Scanner Lambda performs a wide port sweep against the victim instance, generating single-packet SYN probes that appear as Blocked entries in VPC flow logs.\n\n💡 DevOps Agent: When alarms fire, an investigation is automatically triggered. Open the DevOps Agent console to see the root cause analysis.',
     alarms: [
       'SecurityOps-PortScanDetected — wide port sweep triggers this',
       'SecurityOps-VpcFlowRejects — spike in REJECT entries from scan traffic',
@@ -75,7 +75,7 @@ const PHASE_TIPS: Record<string, { background?: string; alarms: string[]; querie
   },
   escalation: {
     background:
-      'The API Caller Lambda attempts to create an IAM user, attach AdministratorAccess, and create a security group — these are high-severity actions detected by alarms, metric filters, and Log Insights queries.',
+      'The API Caller Lambda attempts to create an IAM user, attach AdministratorAccess, and create a security group — these are high-severity actions detected by alarms, metric filters, and Log Insights queries.\n\n💡 DevOps Agent: When alarms fire, an investigation is automatically triggered. Open the DevOps Agent console to see the root cause analysis.',
     alarms: ['SecurityOps-IamEscalation — IAM write actions (CreateUser, AttachUserPolicy)'],
     queries: [
       'SecurityOps/CloudTrail/EscalationActivity — IAM and EC2 mutations by API Caller Lambda',
@@ -86,7 +86,7 @@ const PHASE_TIPS: Record<string, { background?: string; alarms: string[]; querie
   },
   cleanup: {
     background:
-      'The API Caller Lambda attempts anti-forensics actions — deleting log groups, stopping CloudTrail logging, and deleting trails — generating CloudTrail events that trigger the CleanupAttempt alarm.',
+      'The API Caller Lambda attempts anti-forensics actions — deleting log groups, stopping CloudTrail logging, and deleting trails — generating CloudTrail events that trigger the CleanupAttempt alarm.\n\n💡 DevOps Agent: When alarms fire, an investigation is automatically triggered. Open the DevOps Agent console to see the root cause analysis.',
     alarms: ['SecurityOps-CleanupAttempt — anti-forensics activity (DeleteLogGroup, StopLogging)'],
     queries: [
       'SecurityOps/CloudTrail/AntiForensics — log deletion and trail tampering',

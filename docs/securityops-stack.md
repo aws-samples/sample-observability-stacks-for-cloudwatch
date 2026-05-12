@@ -13,6 +13,7 @@ This sample application simulates a security operations environment to demonstra
 - **Dashboard** — a pre-built CloudWatch dashboard with alarm status, VPC flow analysis, CloudTrail activity, and infrastructure widgets
 - **Field Index Policies** — FACET indexes on VPC flow logs, CloudTrail, scanner, and API caller log groups for accelerated query performance
 - **CloudTrail** — a governance and auditing service that records API calls and user activity across AWS infrastructure. This stack enables a trail with CloudWatch Logs integration
+- **DevOps Agent** — an Agent Space is provisioned and wired to the account; an EventBridge rule routes `SecurityOps-*` alarm state changes to a webhook forwarder that auto-starts an investigation — providing root cause analysis, mitigation plans, and natural-language chat over your resources
 
 ## Architecture
 
@@ -49,12 +50,12 @@ Baseline starts automatically after deployment — no user action is needed to b
 
 ### Scenarios
 
-| Phase | Executors | Behavior |
-|-------|-----------|----------|
-| Baseline | Network Scanner + API Caller | HTTP GET to ports 80/8443; `DescribeInstances`, `ListBuckets` — normal traffic patterns |
+| Phase          | Executors                    | Behavior                                                                                                               |
+| -------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Baseline       | Network Scanner + API Caller | HTTP GET to ports 80/8443; `DescribeInstances`, `ListBuckets` — normal traffic patterns                                |
 | Reconnaissance | Network Scanner + API Caller | TCP SYN probes to ports 1–1024; `DescribeSecurityGroups`, `GetBucketAcl` — triggers PortScan and VpcFlowRejects alarms |
-| Escalation | API Caller only | `CreateUser`, `AttachUserPolicy`, `CreateSecurityGroup` — all return Access Denied. Triggers IamEscalation alarm |
-| Cleanup | API Caller only | `DeleteLogGroup`, `StopLogging`, `DeleteTrail` — all return Access Denied. Triggers CleanupAttempt alarm |
+| Escalation     | API Caller only              | `CreateUser`, `AttachUserPolicy`, `CreateSecurityGroup` — all return Access Denied. Triggers IamEscalation alarm       |
+| Cleanup        | API Caller only              | `DeleteLogGroup`, `StopLogging`, `DeleteTrail` — all return Access Denied. Triggers CleanupAttempt alarm               |
 
 ### Triggering Scenarios
 
@@ -81,7 +82,6 @@ All resources in the stack are configured with `RemovalPolicy.DESTROY` (applied 
 3. Deletes all log groups created by the stack (including its own)
 
 As a result, teardown takes longer than a typical `cdk destroy`.
-
 
 > **Note:** This stack causes **ongoing costs**. Delete the stack after exploration.
 

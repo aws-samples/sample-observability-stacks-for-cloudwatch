@@ -14,6 +14,7 @@ import { IndexedLogGroup, LambdaWithLogGroup, FifoQueueWithDlq, CloudTrailWithBu
 import { createSecurityOpsSavedQueries } from './securityops/saved-queries.js';
 import { createSecurityOpsAlarms } from './securityops/alarms.js';
 import { createSecurityOpsDashboard } from './securityops/dashboard-widgets.js';
+import { createSecurityOpsDevOpsAgentResources } from './securityops/devops-agent.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -558,6 +559,9 @@ export class SecurityOpsPrimaryStack extends cdk.Stack {
       value: networkMonitorName,
       description: 'Network Synthetic Monitor name for SecurityOps VPC probe monitoring',
     });
+
+    // ── DevOps Agent Integration ──
+    createSecurityOpsDevOpsAgentResources(this, { securityCode });
 
     // ── Stack Cleanup Custom Resource ──
 

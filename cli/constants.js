@@ -292,6 +292,20 @@ export const SECURITY_FEATURES = [
       'https://{region}.console.aws.amazon.com/cloudwatch/home?region={region}#dashboards:name=SecurityOps-Dashboard',
     docsUrl: 'https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Dashboards.html',
   },
+  {
+    name: 'DevOps Agent',
+    key: 'security_devops_agent',
+    shortDescription: 'automated incident investigation',
+    description:
+      'AWS DevOps Agent investigates incidents and identifies operational improvements as an ' +
+      'experienced DevOps engineer, correlating telemetry, code, and deployment data.\n\n' +
+      'In this stack, EventBridge routes SecurityOps-* alarm state changes to a webhook forwarder, ' +
+      'which auto-starts an investigation — no manual action needed.\n\n' +
+      'You can also chat with the agent in the Agent Space console ("Operator access") to query ' +
+      'system health or explore the deployed resources.',
+    urlTemplate: 'https://{region}.console.aws.amazon.com/aidevops/home?region={region}',
+    docsUrl: 'https://docs.aws.amazon.com/devopsagent/latest/userguide/about-aws-devops-agent.html',
+  },
 ];
 
 export const SECURITY_NOTIFICATION_ALARM_NAMES = [];
