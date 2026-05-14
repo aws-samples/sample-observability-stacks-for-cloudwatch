@@ -15,6 +15,7 @@ import json
 import os
 import time
 from datetime import UTC, datetime
+from typing import Any
 
 import boto3
 from models import EXECUTOR_ENV_KEYS, ExecutorType, Phase, build_scenario
@@ -34,12 +35,18 @@ sqs_client = boto3.client("sqs", region_name=REGION)
 lambda_client = boto3.client("lambda", region_name=REGION)
 
 
-def _now_iso():
+def _now_iso() -> str:
     now = datetime.now(UTC)
     return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
 
 
-def _log(level, message, current_phase="unknown", phase_number="unknown", **extra):
+def _log(
+    level: str,
+    message: str,
+    current_phase: str = "unknown",
+    phase_number: str = "unknown",
+    **extra: Any,
+) -> None:
     """Emit a structured JSON log line to stdout."""
     entry = {
         "timestamp": _now_iso(),
@@ -54,7 +61,12 @@ def _log(level, message, current_phase="unknown", phase_number="unknown", **extr
     print(json.dumps(entry))
 
 
-def _build_payload(executor_type, phase, region, params):
+def _build_payload(
+    executor_type: str,
+    phase: str,
+    region: str,
+    params: dict[str, Any],
+) -> dict[str, Any]:
     """Build the invocation payload based on executor type."""
     if executor_type == ExecutorType.NETWORK_SCANNER.value:
         victim_ip = os.environ.get(VICTIM_IP_KEY)
@@ -86,7 +98,12 @@ def _build_payload(executor_type, phase, region, params):
         return {"phase": phase}
 
 
-def _invoke_executor(executor, phase, region, phase_number):
+def _invoke_executor(
+    executor: dict[str, Any],
+    phase: str,
+    region: str,
+    phase_number: str,
+) -> bool:
     """Invoke a single executor Lambda. Returns True on success, False on failure."""
     executor_type = executor["type"]
     params = executor.get("params", {})
@@ -204,7 +221,7 @@ def _queue_next_phase(current_phase: str, current_sequence: int) -> bool:
         return False
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> dict[str, Any]:
     """SQS event handler — processes one phase message per invocation."""
     total_phases = len(event.get("Records", []))
 

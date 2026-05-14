@@ -14,6 +14,7 @@ a dict on success or raises an exception on failure.
 
 import json
 import os
+from typing import Any
 
 import boto3
 from models import Phase, build_scenario
@@ -24,7 +25,7 @@ MESSAGE_GROUP_ID = "securityops-phases"
 sqs = boto3.client("sqs", region_name=REGION)
 
 
-def _log(level, message, **extra):
+def _log(level: str, message: str, **extra: Any) -> None:
     """Emit a structured JSON log line to stdout."""
     entry = {
         "level": level,
@@ -36,7 +37,7 @@ def _log(level, message, **extra):
     print(json.dumps(entry))
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> dict[str, Any]:
     request_type = event.get("RequestType", "Create")
     queue_url = event.get("ResourceProperties", {}).get("QueueUrl", "")
 

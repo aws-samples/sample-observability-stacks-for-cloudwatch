@@ -1,4 +1,5 @@
 import json
+from typing import Any
 
 import boto3
 import cfnresponse
@@ -6,7 +7,7 @@ import cfnresponse
 sqs = boto3.client("sqs")
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> None:
     """CFN custom resource handler to seed SQS queue on stack creation."""
     safe_event = {k: v for k, v in event.items() if k != "ResponseURL"}
     print(f"Received event: {json.dumps(safe_event)}")

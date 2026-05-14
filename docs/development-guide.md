@@ -15,6 +15,7 @@ For prerequisites, installation, and running the CLI, see [README.md](../README.
 |-------|------------|
 | IaC | AWS CDK v2 (TypeScript 5.9, ES2022, NodeNext modules) |
 | Lambda Handlers | Python 3.14 |
+| AgentCore Container | Python 3.13 |
 | CLI | React 18 + Ink 4 (terminal UI) |
 | CDK Runner | `tsx` (TypeScript execution without compile) |
 | Linting | ESLint 9 (flat config) + Prettier + Ruff (Python) |
@@ -38,7 +39,8 @@ sample-observability-stacks-for-cloudwatch/
 ├── app/                          # Lambda handler code (Python)
 │   ├── ecommerce/                # Ecommerce handlers
 │   ├── security/                 # SecurityOps handlers
-│   └── agenticai/                # AgenticAI handlers + agent/ (Dockerfile, agent code)
+│   ├── agenticai/                # AgenticAI handlers + agent/ (Dockerfile, agent code)
+│   └── shared/                   # Shared code reused across stacks
 ├── cli/                          # Interactive terminal UI (React/Ink)
 │   ├── main.tsx                  # CLI entry point
 │   ├── screens/                  # Screen components
@@ -152,7 +154,7 @@ ruff check app/       # Lint
 ruff format app/      # Format
 ```
 
-See `ruff.toml` for config (target Python 3.12, double quotes, 88-char lines).
+See `ruff.toml` for config (target Python 3.13, double quotes, 88-char lines).
 
 ### Pre-commit Hooks
 

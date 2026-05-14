@@ -17,9 +17,11 @@ demonstration purposes.
 
 import json
 import os
+import random
 import time
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 import boto3
 from botocore.exceptions import ClientError
@@ -98,7 +100,7 @@ PHASE_ACTIONS = {
 }
 
 
-def _build_escalation_actions():
+def _build_escalation_actions() -> list[tuple[str, Any]]:
     """Build escalation actions with a shared username per invocation."""
     username = f"securityops-simulated-{uuid.uuid4().hex[:8]}"
     return [
@@ -132,12 +134,19 @@ def _build_escalation_actions():
     ]
 
 
-def _now_iso():
+def _now_iso() -> str:
     now = datetime.now(UTC)
     return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
 
 
-def _log(level, action, api_action, target_resource, actor_id, phase):
+def _log(
+    level: str,
+    action: str,
+    api_action: str,
+    target_resource: str,
+    actor_id: str,
+    phase: str,
+) -> None:
     """Emit a structured JSON log line to stdout."""
     entry = {
         "timestamp": _now_iso(),
@@ -155,7 +164,7 @@ def _log(level, action, api_action, target_resource, actor_id, phase):
     print(json.dumps(entry))
 
 
-def _call_with_backoff(call_fn, api_action):
+def _call_with_backoff(call_fn: Any, api_action: str) -> tuple[bool, str | None]:
     """Execute call_fn with exponential backoff on throttling. Returns (success, error)."""
     for attempt in range(MAX_RETRIES + 1):
         try:
@@ -164,7 +173,7 @@ def _call_with_backoff(call_fn, api_action):
         except ClientError as e:
             error_code = e.response["Error"]["Code"]
             if error_code == "Throttling" and attempt < MAX_RETRIES:
-                delay = BASE_DELAY_SECONDS * (2**attempt)
+                delay = random.uniform(0, BASE_DELAY_SECONDS * (2**attempt))
                 time.sleep(delay)
                 continue
             return False, str(e)
@@ -173,7 +182,7 @@ def _call_with_backoff(call_fn, api_action):
     return False, "Max retries exceeded"
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> dict[str, Any]:
     phase = event.get("phase", "baseline")
     actor_id = event.get("actor_id", "unknown-actor")
 

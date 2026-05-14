@@ -6,7 +6,7 @@ It includes three independent stacks:
 
 **1. Ecommerce Stack** — A fully simulated e-commerce marketplace with multiple microservices that continuously execute user checkout flows, generating application logs, business metrics, and operational alarms. Use this stack to explore Log Groups, Live Tail, Log Insights, Contributor Insights, Alarms, Dashboards, and CloudTrail — all driven by continuous synthetic traffic that mimics real customer behavior.
 
-**2. SecurityOps Stack** — A security simulation environment that produces VPC Flow Logs, CloudTrail events, and security telemetry across a private VPC with no internet egress. Use this stack to explore Telemetry Pipelines, S3 Table Integration, Network Synthetic Monitor, Alarms, Log Insights, and Dashboards in a realistic threat-detection scenario.
+**2. SecurityOps Stack** — A security simulation environment that produces VPC Flow Logs, CloudTrail events, and security telemetry across a private VPC with no in-VPC internet egress. Use this stack to explore Telemetry Pipelines, S3 Table Integration, DevOps Agent, Network Synthetic Monitor, Alarms, Log Insights, and Dashboards in a realistic threat-detection scenario.
 
 **3. AgenticAI Stack** — A sample AWS Support Agent powered by Bedrock AgentCore that handles support inquiries end-to-end, routing queries to specialized sub-agents for AWS-specific and general questions. A CloudWatch Synthetics Canary continuously invokes the agent, and you can also interact with it directly through the CLI. Every invocation produces traces, logs, and evaluation metrics, letting you explore the AgentCore Console, GenAI Observability, Application Signals & Tracing, Log Insights, Alarms, Dashboards, Synthetic Canaries, and Online Evaluation against live agent interactions.
 
@@ -75,19 +75,19 @@ If you prefer to deploy stacks directly without the interactive CLI:
 
 ```bash
 # Ecommerce Stack
-npx cdk deploy EcommerceMarketplaceSampleApplication --require-approval never
+npx cdk deploy EcommerceMarketplaceSampleApplication
 
 # SecurityOps Stack
-npx cdk deploy SecurityOpsSampleApplication --require-approval never
+npx cdk deploy SecurityOpsSampleApplication
 
 # AgenticAI Stack
-npx cdk deploy AgenticAISampleApplication --require-approval never
+npx cdk deploy AgenticAISampleApplication
 ```
 
 **Deploy all stacks at once:**
 
 ```bash
-npx cdk deploy --all --require-approval never
+npx cdk deploy --all
 ```
 
 > Note: Run `npm install` first if you haven't already. If deploying the AgenticAI stack directly (outside the CLI), enable **Transaction Search** in your CloudWatch settings (`CloudWatch → Settings → X-Ray Traces → Transaction Search`) in order to capture traces. Remember to turn it off after teardown if it's no longer needed, as it may incur additional charges.
@@ -131,7 +131,8 @@ sample-observability-stacks-for-cloudwatch/
 └── app/
     ├── ecommerce/               # Ecommerce Lambda handlers
     ├── security/                # SecurityOps Lambda handlers
-    └── agenticai/               # AgenticAI handlers and Docker assets
+    ├── agenticai/               # AgenticAI handlers and Docker assets
+    └── shared/                  # Shared code reused across stacks
 ```
 
 ## Documentation

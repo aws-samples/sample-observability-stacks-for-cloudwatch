@@ -42,12 +42,19 @@ export class AgenticAISampleApplication extends cdk.Stack {
       allowedValues: ['PUBLIC', 'PRIVATE'],
     });
 
+    const cfnResponseLayer = new lambda.LayerVersion(this, 'CfnResponseLayer', {
+      code: lambda.Code.fromAsset(path.join(__dirname, '..', 'app', 'shared')),
+      compatibleRuntimes: [lambda.Runtime.PYTHON_3_14],
+      description: 'Shared cfnresponse helper for Custom Resource Lambdas',
+    });
+
     // ── Build Pipeline ──
     const buildPipeline = new AgentBuildPipeline(this, 'BuildPipeline', {
       stackName: this.stackName,
       region: this.region,
       account: this.account,
       imageTag,
+      cfnResponseLayer,
     });
 
     // ── Agent Runtime ──
@@ -120,6 +127,7 @@ export class AgenticAISampleApplication extends cdk.Stack {
         STACK_NAME: this.stackName,
       },
       code: lambda.Code.fromAsset(path.join(__dirname, '..', 'app', 'agenticai')),
+      layers: [cfnResponseLayer],
     });
     cleanupFn.addToRolePolicy(
       new iam.PolicyStatement({
@@ -151,15 +159,11 @@ export class AgenticAISampleApplication extends cdk.Stack {
 
     const stackCleanup = new cdk.CustomResource(this, 'StackCleanup', {
       serviceToken: cleanupFn.functionArn,
-      properties: {
-        DeploymentTimestamp: Date.now().toString(),
-      },
+      properties: {},
     });
 
     // Make other resources depend on StackCleanup so that during DELETION
-    // (which reverses dependency order) the cleanup runs LAST — after all
-    // other Lambdas, the canary, and the build trigger have been torn down.
-    // This lets the cleanup delete log groups that those resources created.
+    // (which reverses dependency order) the cleanup runs LAST 
     buildPipeline.triggerBuild.node.addDependency(stackCleanup);
     buildPipeline.sourceBucket.node.addDependency(stackCleanup);
     canary.canary.addDependency(stackCleanup.node.defaultChild as cdk.CfnResource);

@@ -1,10 +1,10 @@
 import * as cdk from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as s3 from 'aws-cdk-lib/aws-s3';
+import * as s3_assets from 'aws-cdk-lib/aws-s3-assets';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as synthetics from 'aws-cdk-lib/aws-synthetics';
 import { Construct } from 'constructs';
-import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -63,12 +63,6 @@ export class AgentCanary extends Construct {
         resources: [canaryArtifactsBucket.bucketArn, `${canaryArtifactsBucket.bucketArn}/*`],
       }),
     );
-    canaryRole.addToPolicy(
-      new iam.PolicyStatement({
-        actions: ['s3:ListAllMyBuckets'],
-        resources: ['*'],
-      }),
-    );
 
     // CloudWatch Logs
     canaryRole.addToPolicy(
@@ -89,9 +83,18 @@ export class AgentCanary extends Construct {
       }),
     );
 
-    const canaryScript = fs.readFileSync(
-      path.join(__dirname, '..', '..', 'app', 'agenticai', 'canary_handler.py'),
-      'utf-8',
+    // Canary code packaged per Synthetics docs: zip with `python/<filename>.py`
+    // for syn-python-selenium runtimes. CDK hashes the asset, so changes to the
+    // handler trigger a redeploy, and sibling .py imports work at runtime.
+    const canaryCodeAsset = new s3_assets.Asset(this, 'CanaryCodeAsset', {
+      path: path.join(__dirname, '..', '..', 'app', 'agenticai', 'canary_handler'),
+    });
+
+    canaryRole.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ['s3:GetObject'],
+        resources: [canaryCodeAsset.bucket.arnForObjects(canaryCodeAsset.s3ObjectKey)],
+      }),
     );
 
     this.canary = new synthetics.CfnCanary(this, 'AgentHealthCanary', {
@@ -99,12 +102,13 @@ export class AgentCanary extends Construct {
       runtimeVersion: 'syn-python-selenium-10.0',
       artifactS3Location: `s3://${canaryArtifactsBucket.bucketName}/canary-artifacts`,
       executionRoleArn: canaryRole.roleArn,
-      schedule: { expression: 'rate(1 minute)' },
+      schedule: { expression: 'rate(5 minutes)' },
       startCanaryAfterCreation: true,
       provisionedResourceCleanup: 'AUTOMATIC',
       code: {
         handler: 'canary_handler.handler',
-        script: canaryScript,
+        s3Bucket: canaryCodeAsset.s3BucketName,
+        s3Key: canaryCodeAsset.s3ObjectKey,
       },
       runConfig: {
         timeoutInSeconds: 60,

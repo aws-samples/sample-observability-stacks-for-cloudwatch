@@ -29,7 +29,7 @@ The application is built around three layers:
 
 ## Infrastructure
 
-- **VPC** — 2 AZs, private isolated subnets only, 0 NAT gateways, no internet egress
+- **VPC** — 2 AZs, private isolated subnets only, 0 NAT gateways, no internet egress *from VPC-attached resources* (EC2 victim and Network Scanner Lambda). The API Caller Lambda is intentionally outside the VPC; it reaches AWS API endpoints via AWS-managed Lambda networking, not via the VPC.
 - **EC2 Victim** — `t3.micro`, Amazon Linux 2023, IMDSv2 required, no public IP. Runs two lightweight HTTP servers that return static JSON responses:
   - Port 80: Product Catalog API (`/api/v1/products/`)
   - Port 8443: Internal Admin API (`/internal/health/`)
@@ -71,7 +71,8 @@ The currently running phase completes before the injected phase begins. It may t
 ## Safety Controls
 
 - All attack API calls are blocked by an explicit deny policy on the API Caller Lambda role
-- No public IPs, no internet egress, no NAT gateways
+- No public IPs, no internet egress from VPC-attached resources, no NAT gateways
+- The API Caller Lambda runs outside the VPC and only reaches AWS API endpoints (no general internet access). Its IAM role carries an explicit deny on the dangerous escalation/cleanup actions.
 
 ## Stack Cleanup
 

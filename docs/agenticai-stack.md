@@ -7,8 +7,8 @@ This sample application demonstrates how CloudWatch can be used to observe GenAI
 - **GenAI Observability** — OpenTelemetry spans capturing token usage, model latency, time-to-first-token, user sessions, etc. Provides visibility into how the agents interact with each other and with the underlying foundation model
 - **APM & Distributed Tracing** — monitor agent runtime health and trace requests end-to-end, enabling visibility across service boundaries
 - **Transaction Search** — search and analyze individual traces across services. During deployment, the CLI ensures X-Ray Transaction Search is enabled with 100% sampling, writing trace data to CloudWatch Logs for querying
-- **Synthetics Canary** — automated health checks that invoke the agent every 1 minute with test prompts, monitoring availability and response latency
-- **Online Evaluation** — continuous quality assessment of agent responses using built-in evaluators (Helpfulness, Correctness, GoalSuccessRate) at 100% sampling
+- **Synthetics Canary** — automated health checks that invoke the agent every 5 minutes with test prompts, monitoring availability and response latency
+- **Online Evaluation** — continuous quality assessment of agent responses using built-in evaluators (Helpfulness, Correctness, GoalSuccessRate) at 55% sampling
 - **Alarms** — monitor operational health and alert on issues like missing invocations, high token usage, resource utilization, and canary failures
 - **Metric Filters** — extract custom metrics from log events for tracking errors, invocations, and tool usage
 - **Dashboard** — a pre-built CloudWatch dashboard covering runtime metrics, latency, token usage, per-agent breakdown, and canary health
@@ -35,7 +35,7 @@ The agent is built and deployed through a CDK-orchestrated pipeline:
 3. A Custom Resource Lambda triggers the build and polls until completion
 4. The AgentCore Runtime pulls the image from ECR and runs the containerized agent
 
-The Docker image is based on Python 3.11-slim, runs as a non-root user, and is auto-instrumented with OpenTelemetry (see [Observability Setup](#observability-setup)).
+The Docker image is based on Python 3.13-slim, runs as a non-root user, and is auto-instrumented with OpenTelemetry (see [Observability Setup](#observability-setup)).
 
 ## Observability Setup
 
@@ -57,7 +57,7 @@ No real AWS account data is accessed — the agent only uses a hardcoded FAQ kno
 
 The Synthetics Canary (`agenticai-agent-health`) starts automatically after deployment — no user action is needed to begin generating telemetry.
 
-- Runs every 1 minute
+- Runs every 5 mins
 - Randomly picks from two test prompts: `"Tell me about Amazon S3"` (routes to AWS Support Agent) or `"What is 2 multiplied by 2? Just give me the answer."` (routes to General Agent)
 - Injects W3C `traceparent` header for end-to-end trace correlation from canary through AgentCore to Bedrock
 
@@ -70,7 +70,7 @@ It may take a few minutes after deployment for the initial telemetry to appear i
 AgentCore Online Evaluation continuously assesses agent response quality:
 
 - **Evaluators**: `Builtin.Helpfulness`, `Builtin.Correctness`, `Builtin.GoalSuccessRate`
-- **Sampling**: 100% of invocations
+- **Sampling**: 55% of invocations
 
 The evaluation configuration is deployed with the stack — users just need to enable it through the CLI or console. It may take a few minutes after enabling for evaluation results to start appearing in CloudWatch Logs. 
 

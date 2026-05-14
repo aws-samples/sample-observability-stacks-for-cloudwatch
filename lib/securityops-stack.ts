@@ -31,7 +31,9 @@ export class SecurityOpsPrimaryStack extends cdk.Stack {
     // Tag all resources in this stack with Project: SecurityOps
     cdk.Tags.of(this).add('Project', 'SecurityOps');
 
-    // Set default removal policy for all resources
+    // WARNING: forces RemovalPolicy.DESTROY on every resource (VPC, EC2,
+    // CloudTrail, S3, logs, etc.) so `cdk destroy` leaves no residue.
+    // Sample-stack only — DO NOT copy this Aspect into a production stack.
     cdk.Aspects.of(this).add(new SetRemovalPolicyDestroy());
 
     // ---- VPC with private subnets only (no public subnets, no NAT Gateways) ----
@@ -145,6 +147,12 @@ export class SecurityOpsPrimaryStack extends cdk.Stack {
 
     // ---- Log Groups ----
     const securityCode = lambda.Code.fromAsset(path.join(__dirname, '..', 'app', 'security'));
+
+    const cfnResponseLayer = new lambda.LayerVersion(this, 'CfnResponseLayer', {
+      code: lambda.Code.fromAsset(path.join(__dirname, '..', 'app', 'shared')),
+      compatibleRuntimes: [lambda.Runtime.PYTHON_3_14],
+      description: 'Shared cfnresponse helper for Custom Resource Lambdas',
+    });
 
     // ---- Lambda Functions ----
     const networkScannerConstruct = new LambdaWithLogGroup(this, 'NetworkScanner', {
@@ -263,8 +271,6 @@ export class SecurityOpsPrimaryStack extends cdk.Stack {
       serviceToken: scenarioLoaderProvider.serviceToken,
       properties: {
         QueueUrl: phaseQueue.queueUrl,
-        // Force re-invocation on each deployment
-        DeploymentTimestamp: Date.now().toString(),
       },
     });
 
@@ -481,6 +487,7 @@ export class SecurityOpsPrimaryStack extends cdk.Stack {
       handler: 'network_monitor.handler',
       timeout: cdk.Duration.minutes(15),
       code: lambda.Code.fromAsset(path.join(__dirname, '..', 'app', 'security')),
+      layers: [cfnResponseLayer],
     });
     const networkMonitorArn = `arn:aws:networkmonitor:${this.region}:${this.account}:monitor/${networkMonitorName}`;
     const networkMonitorProbeArn = `arn:aws:networkmonitor:${this.region}:${this.account}:probe/*`;
@@ -561,7 +568,7 @@ export class SecurityOpsPrimaryStack extends cdk.Stack {
     });
 
     // ── DevOps Agent Integration ──
-    createSecurityOpsDevOpsAgentResources(this, { securityCode });
+    createSecurityOpsDevOpsAgentResources(this, { securityCode, cfnResponseLayer });
 
     // ── Stack Cleanup Custom Resource ──
 
@@ -583,6 +590,7 @@ export class SecurityOpsPrimaryStack extends cdk.Stack {
       loggingFormat: lambda.LoggingFormat.JSON,
       systemLogLevelV2: lambda.SystemLogLevel.WARN,
       code: lambda.Code.fromAsset(path.join(__dirname, '..', 'app', 'security')),
+      layers: [cfnResponseLayer],
     });
 
     stackCleanupLambda.addToRolePolicy(
@@ -639,7 +647,6 @@ export class SecurityOpsPrimaryStack extends cdk.Stack {
     const stackCleanup = new cdk.CustomResource(this, 'StackCleanup', {
       serviceToken: stackCleanupLambda.functionArn,
       properties: {
-        DeploymentTimestamp: Date.now().toString(),
         QueueUrl: phaseQueue.queueUrl,
         OrchestratorFunctionName: orchestrator.functionName,
       },
@@ -655,7 +662,13 @@ export class SecurityOpsPrimaryStack extends cdk.Stack {
 }
 
 /**
- * CDK Aspect that sets RemovalPolicy.DESTROY on all resources that support it.
+ * CDK Aspect that sets RemovalPolicy.DESTROY on every CfnResource in the stack.
+ *
+ * WARNING — sample-stack only. DO NOT copy this Aspect into production code.
+ * It overrides CDK's safe defaults for stateful resources (VPC, EC2 instances,
+ * CloudTrail, S3 buckets, log groups, secrets, etc.) so that `cdk destroy`
+ * deletes everything without prompting. In a real workload this would cause
+ * unrecoverable data loss. 
  */
 class SetRemovalPolicyDestroy implements cdk.IAspect {
   public visit(node: IConstruct): void {

@@ -4,6 +4,7 @@ import json
 import os
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 import boto3
 import urllib3
@@ -19,7 +20,7 @@ HIGH_PRIORITY_PATTERNS = ["Composite", "PortScan", "IamEscalation"]
 LOW_PRIORITY_PATTERNS = ["Anomaly", "BaselineGap"]
 
 
-def get_cached_credentials():
+def get_cached_credentials() -> dict[str, Any]:
     """Read webhook credentials from Secrets Manager with module-level caching."""
     global _cached_credentials
     if _cached_credentials is not None:
@@ -34,7 +35,7 @@ def get_cached_credentials():
     return secret
 
 
-def derive_priority(alarm_name):
+def derive_priority(alarm_name: str) -> str:
     """Derive investigation priority from alarm name.
 
     PortScan/IamEscalation/Composite alarms → HIGH
@@ -48,7 +49,7 @@ def derive_priority(alarm_name):
     return "MEDIUM"
 
 
-def extract_service(alarm_name):
+def extract_service(alarm_name: str) -> str:
     """Extract service name from alarm name pattern SecurityOps-{Detail}."""
     parts = alarm_name.split("-")
     if len(parts) >= 2:
@@ -56,7 +57,7 @@ def extract_service(alarm_name):
     return "unknown"
 
 
-def build_webhook_payload(detail, event):
+def build_webhook_payload(detail: dict[str, Any], event: dict[str, Any]) -> dict[str, Any]:
     """Construct the DevOps Agent webhook payload from a CloudWatch Alarm event."""
     alarm_name = detail["alarmName"]
     state = detail.get("state", {})
@@ -88,7 +89,12 @@ def build_webhook_payload(detail, event):
     }
 
 
-def build_description(alarm_name, state, configuration, event):
+def build_description(
+    alarm_name: str,
+    state: dict[str, Any],
+    configuration: dict[str, Any],
+    event: dict[str, Any],
+) -> str:
     """Build a human-readable description for the investigation."""
     lines = [
         f"CloudWatch Alarm: {alarm_name}",
@@ -116,7 +122,7 @@ def build_description(alarm_name, state, configuration, event):
     return "\n".join(lines)
 
 
-def sign_payload(secret, timestamp, payload_json):
+def sign_payload(secret: str, timestamp: str, payload_json: str) -> str:
     """Generate HMAC-SHA256 signature for the webhook payload."""
     import base64
 
@@ -129,7 +135,7 @@ def sign_payload(secret, timestamp, payload_json):
     return base64.b64encode(signature).decode("utf-8")
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> dict[str, Any]:
     """EventBridge target handler for CloudWatch Alarm State Change events."""
     print(
         json.dumps(

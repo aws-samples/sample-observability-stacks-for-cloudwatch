@@ -10,6 +10,7 @@ import { Construct } from 'constructs';
 
 export interface DevOpsAgentProps {
   readonly securityCode: lambda.Code;
+  readonly cfnResponseLayer: lambda.LayerVersion;
 }
 
 export interface DevOpsAgentResources {
@@ -271,6 +272,7 @@ export function createSecurityOpsDevOpsAgentResources(scope: Construct, props: D
     code: props.securityCode,
     timeout: cdk.Duration.minutes(2),
     logGroup: webhookSetupLogGroup,
+    layers: [props.cfnResponseLayer],
   });
 
   webhookSetupLambda.addToRolePolicy(
@@ -304,7 +306,6 @@ export function createSecurityOpsDevOpsAgentResources(scope: Construct, props: D
     properties: {
       AgentSpaceId: agentSpace.attrAgentSpaceId,
       SecretArn: webhookSecret.secretArn,
-      DeploymentTimestamp: Date.now().toString(),
     },
   });
   webhookSetup.node.addDependency(agentSpace);

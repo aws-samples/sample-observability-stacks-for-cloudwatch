@@ -499,7 +499,7 @@ export const AGENTICAI_FEATURES = [
       'results to appear in the console.\n\n' +
       'Currently configured at 100% sampling rate — every agent session is evaluated. ' +
       'Check "View results" in the console to see per-session scores across all three evaluators.',
-    urlTemplate: 'https://{region}.console.aws.amazon.com/bedrock-agentcore/evaluations',
+    urlTemplate: 'https://{region}.console.aws.amazon.com/bedrock-agentcore/evaluations?tab=evaluations',
     docsUrl: 'https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations.html',
   },
 ];

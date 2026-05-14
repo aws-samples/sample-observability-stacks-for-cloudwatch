@@ -8,7 +8,6 @@ import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 import * as path from 'path';
-import * as fs from 'fs';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -19,6 +18,7 @@ export interface AgentBuildPipelineProps {
   readonly region: string;
   readonly account: string;
   readonly imageTag: cdk.CfnParameter;
+  readonly cfnResponseLayer: lambda.LayerVersion;
 }
 
 export class AgentBuildPipeline extends Construct {
@@ -176,16 +176,17 @@ export class AgentBuildPipeline extends Construct {
     const triggerFn = new lambda.Function(this, 'CodeBuildTriggerFunction', {
       functionName: `${props.stackName}-codebuild-trigger`,
       runtime: lambda.Runtime.PYTHON_3_14,
-      handler: 'index.handler',
+      handler: 'codebuild_trigger.handler',
       timeout: cdk.Duration.minutes(15),
       logGroup: new logs.LogGroup(this, 'CodeBuildTriggerLogs', {
         logGroupName: `/aws/lambda/${props.stackName}-codebuild-trigger`,
         retention: logs.RetentionDays.ONE_DAY,
         removalPolicy: cdk.RemovalPolicy.DESTROY,
       }),
-      code: lambda.Code.fromInline(
-        fs.readFileSync(path.join(__dirname, '..', '..', 'app', 'agenticai', 'codebuild_trigger.py'), 'utf-8'),
+      code: lambda.Code.fromAsset(
+        path.join(__dirname, '..', '..', 'app', 'agenticai', 'codebuild'),
       ),
+      layers: [props.cfnResponseLayer],
     });
 
     triggerFn.addToRolePolicy(

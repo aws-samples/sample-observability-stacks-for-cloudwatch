@@ -373,7 +373,6 @@ export default function Deploy({ navigate }: ScreenProps) {
             ));
           })()}
           <Text> </Text>
-          <Text dimColor> Deployment takes ~5 mins.</Text>
           <Text dimColor> Wait for ~5-10 mins for the stack to get deployed.</Text>
         </BoxPanel>
         <Text> </Text>

@@ -347,7 +347,6 @@ export default function SecurityDeploy({ navigate }: ScreenProps) {
             ));
           })()}
           <Text> </Text>
-          <Text dimColor> Deployment takes ~5 mins.</Text>
         </BoxPanel>
         <Text> </Text>
         <Text bold color="cyan">

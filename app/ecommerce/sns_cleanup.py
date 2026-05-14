@@ -1,4 +1,5 @@
 import json
+from typing import Any
 
 import boto3
 import cfnresponse
@@ -7,7 +8,7 @@ sns_client = boto3.client("sns")
 cw_client = boto3.client("cloudwatch")
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> None:
     """CFN custom resource handler for SNS cleanup on stack deletion.
 
     On Delete: removes all subscriptions from the alarm notification topic

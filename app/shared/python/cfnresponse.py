@@ -1,9 +1,11 @@
 # cfnresponse module - provides send() for CloudFormation custom resource responses
 # This replicates the cfnresponse module that AWS auto-injects for inline Lambda code.
 # Required when using Code.fromAsset instead of Code.fromInline.
+# Distributed as a Lambda Layer; consumers attach the layer instead of vendoring.
 
 import json
 import logging
+from typing import Any
 
 import urllib3
 
@@ -17,14 +19,19 @@ http = urllib3.PoolManager()
 
 
 def send(
-    event,
-    context,
-    responseStatus,
-    responseData,
-    physicalResourceId=None,
-    noEcho=False,
-    reason=None,
-):
+    event: dict,
+    context: Any,
+    responseStatus: str,
+    responseData: dict[str, Any] | None,
+    physicalResourceId: str | None = None,
+    noEcho: bool = False,
+    reason: str | None = None,
+) -> None:
+    """Send a response to CloudFormation for a custom resource request.
+
+    Replicates the cfnresponse module that AWS auto-injects for inline Lambda code.
+    Required when using Code.fromAsset instead of Code.fromInline.
+    """
     responseUrl = event["ResponseURL"]
 
     responseBody = {

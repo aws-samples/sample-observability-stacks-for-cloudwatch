@@ -4,6 +4,7 @@ import random
 import time
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 import boto3
 
@@ -20,7 +21,14 @@ PHASE_QUEUE_URL = os.environ.get("PHASE_QUEUE_URL", "")
 USER_POOL = [f"user-{i:04d}" for i in range(400)]
 
 
-def log_structured(level, service, action, correlation_id, message="", **kwargs):
+def log_structured(
+    level: str,
+    service: str,
+    action: str,
+    correlation_id: str,
+    message: str = "",
+    **kwargs: Any,
+) -> None:
     """Emit a structured JSON log entry."""
     entry = {
         "timestamp": datetime.now(UTC).isoformat(),
@@ -34,7 +42,14 @@ def log_structured(level, service, action, correlation_id, message="", **kwargs)
     print(json.dumps(entry))
 
 
-def emit_emf_metric(service, metric_name, value, unit, dimensions=None, **properties):
+def emit_emf_metric(
+    service: str,
+    metric_name: str,
+    value: float,
+    unit: str,
+    dimensions: dict[str, str] | None = None,
+    **properties: Any,
+) -> None:
     """Emit a CloudWatch EMF metric."""
     emf = {
         "_aws": {
@@ -58,7 +73,10 @@ def emit_emf_metric(service, metric_name, value, unit, dimensions=None, **proper
     print(json.dumps(emf))
 
 
-def invoke_lambda(function_name, payload):
+def invoke_lambda(
+    function_name: str,
+    payload: dict[str, Any],
+) -> tuple[dict[str, Any] | None, int, str | None]:
     """Synchronously invoke a Lambda function and return its response."""
     start = time.time()
     try:
@@ -75,7 +93,7 @@ def invoke_lambda(function_name, payload):
         return None, latency, str(e)
 
 
-def invoke_lambda_async(function_name, payload):
+def invoke_lambda_async(function_name: str, payload: dict[str, Any]) -> None:
     """Asynchronously invoke a Lambda function (fire-and-forget)."""
     try:
         lambda_client.invoke(
@@ -95,7 +113,7 @@ def invoke_lambda_async(function_name, payload):
         )
 
 
-def get_random_interval(phase):
+def get_random_interval(phase: int) -> float:
     """Generate interval based on phase - faster during alarm trigger."""
     if phase == 3:  # Alarm trigger - rapid fire
         return random.uniform(0.05, 0.2)
@@ -108,7 +126,7 @@ def get_random_interval(phase):
         return random.uniform(1.2, 2.0)
 
 
-def pick_next_phase():
+def pick_next_phase() -> int:
     """Baseline (phase 1) runs continuously. Simulation phases (2, 3) are
     injected on-demand via the CLI and run once before returning to baseline."""
     return 1
@@ -118,12 +136,16 @@ def pick_next_phase():
 PHASE_DURATIONS = {1: 25, 2: 70, 3: 65}
 
 
-def get_phase_duration(phase):
+def get_phase_duration(phase: int) -> int:
     """Return the execution duration for a given phase."""
     return PHASE_DURATIONS.get(phase, 25)
 
 
-def queue_next_phase(message_group_id, sequence_num, count=1):
+def queue_next_phase(
+    message_group_id: str,
+    sequence_num: int,
+    count: int = 1,
+) -> list[dict[str, Any]] | None:
     """Queue the next phase message(s) to continue the loop.
 
     Args:
@@ -203,19 +225,7 @@ def queue_next_phase(message_group_id, sequence_num, count=1):
     return queued_messages if queued_messages else None
 
 
-def get_phase(elapsed, demo_mode):
-    """Determine current phase based on elapsed time (4 minute total)."""
-    if not demo_mode:
-        return 0  # Normal mode
-    if elapsed < 60:  # 0-1 min: Normal operations
-        return 1
-    elif elapsed < 150:  # 1-2.5 min: Payment degradation
-        return 2
-    else:  # 2.5+: Alarm trigger
-        return 3
-
-
-def get_injection_params(phase):
+def get_injection_params(phase: int) -> dict[str, Any]:
     """Get injection parameters for current phase."""
     if phase == 2:  # Payment degradation
         return {"inject_gateway_fail": "gateway_alpha"}
@@ -228,7 +238,11 @@ def get_injection_params(phase):
     return {}
 
 
-def run_user_flow(user_id, session_id, inject_params):
+def run_user_flow(
+    user_id: str,
+    session_id: str,
+    inject_params: dict[str, Any],
+) -> bool:
     """Run a realistic e-commerce flow: search -> auth -> orders -> payments -> audit."""
     correlation_id = f"corr-{uuid.uuid4().hex[:8]}"
     flow_start = time.time()
@@ -404,7 +418,7 @@ def run_user_flow(user_id, session_id, inject_params):
     return True
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> dict[str, Any]:
     """Users Lambda - orchestrates the demo simulation.
 
     Supports two modes:
@@ -450,7 +464,10 @@ def handler(event, context):
     }
 
 
-def handle_sqs_phase_execution(record, context):
+def handle_sqs_phase_execution(
+    record: dict[str, Any],
+    context: Any,
+) -> dict[str, Any]:
     """Handle SQS FIFO message - execute a single phase, then queue next."""
     try:
         body = json.loads(record["body"])
@@ -522,7 +539,10 @@ def handle_sqs_phase_execution(record, context):
         raise
 
 
-def execute_single_phase(event, context):
+def execute_single_phase(
+    event: dict[str, Any],
+    context: Any,
+) -> dict[str, Any]:
     """Execute a single phase of the simulation."""
     phase = event.get("phase")
     duration = min(
@@ -626,107 +646,6 @@ def execute_single_phase(event, context):
                 "message": f"Phase {phase} ({phase_names[phase]}) complete",
                 "phase": phase,
                 "phase_name": phase_names[phase],
-                "total_flows": total,
-                "successful": success_count,
-                "failed": failure_count,
-                "success_rate": round(success_rate, 2),
-            }
-        ),
-    }
-
-
-def run_full_simulation(event, context):
-    """Legacy mode: Run full 6-minute simulation with all phases."""
-    demo_mode = event.get("demo_mode", False)
-    duration = event.get("duration_seconds", 360)
-    start_time = time.time()
-
-    success_count = 0
-    failure_count = 0
-    session_count = 0
-    current_phase = 0
-
-    log_structured(
-        "INFO",
-        "users",
-        "simulation_start",
-        "system",
-        message=f"Starting full simulation: {duration}s duration, {len(USER_POOL)} users in pool",
-        demo_mode=demo_mode,
-        duration_seconds=duration,
-        user_pool_size=len(USER_POOL),
-    )
-
-    while (time.time() - start_time) < duration:
-        elapsed = time.time() - start_time
-        phase = get_phase(elapsed, demo_mode)
-
-        if phase != current_phase:
-            current_phase = phase
-            phase_names = {
-                0: "normal",
-                1: "normal",
-                2: "payment_degradation",
-                3: "alarm_trigger",
-            }
-            log_structured(
-                "INFO",
-                "users",
-                "phase_change",
-                "system",
-                message=f"Simulation phase changed to {phase_names.get(phase, 'unknown')} at {int(elapsed)}s",
-                phase=phase,
-                phase_name=phase_names.get(phase, "unknown"),
-                elapsed_seconds=int(elapsed),
-            )
-
-        session_count += 1
-        session_id = f"sess-{session_count:05d}"
-        inject_params = get_injection_params(phase)
-
-        user_id = random.choice(USER_POOL)
-
-        if run_user_flow(user_id, session_id, inject_params):
-            success_count += 1
-        else:
-            failure_count += 1
-
-        interval = get_random_interval(phase)
-        time.sleep(interval)
-
-    total = success_count + failure_count
-    success_rate = (success_count / total * 100) if total > 0 else 0
-
-    log_structured(
-        "INFO",
-        "users",
-        "simulation_complete",
-        "system",
-        message=f"Simulation completed: {total} flows, {success_count} successful, {round(success_rate, 2)}% success rate",
-        demo_mode=demo_mode,
-        total_flows=total,
-        successful=success_count,
-        failed=failure_count,
-        success_rate=round(success_rate, 2),
-    )
-
-    emit_emf_metric(
-        "users", "TotalFlows", total, "Count", dimensions={"Action": "simulation"}
-    )
-    emit_emf_metric(
-        "users",
-        "SuccessRate",
-        success_rate,
-        "Percent",
-        dimensions={"Action": "simulation"},
-    )
-
-    return {
-        "statusCode": 200,
-        "body": json.dumps(
-            {
-                "message": "Simulation complete",
-                "demo_mode": demo_mode,
                 "total_flows": total,
                 "successful": success_count,
                 "failed": failure_count,

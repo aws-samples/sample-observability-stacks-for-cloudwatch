@@ -7,6 +7,7 @@ loader, and individual executors.
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 # ---------------------------------------------------------------------------
 # Enums
@@ -72,7 +73,7 @@ class ScanType(StrEnum):
 class ExecutorConfig:
     type: ExecutorType
     regions: list[str]
-    params: dict
+    params: dict[str, Any]
     actor_id: str
 
 

@@ -1,6 +1,7 @@
 import contextlib
 import json
 import time
+from typing import Any
 
 import boto3
 import cfnresponse
@@ -36,7 +37,7 @@ lambda_client = boto3.client("lambda")
 logs_client = boto3.client("logs")
 
 
-def find_log_groups_by_prefix(logs_client, prefix):
+def find_log_groups_by_prefix(logs_client: Any, prefix: str) -> list[str]:
     """Return all log group names matching the given prefix."""
     groups = []
     paginator = logs_client.get_paginator("describe_log_groups")
@@ -46,7 +47,7 @@ def find_log_groups_by_prefix(logs_client, prefix):
     return groups
 
 
-def purge_queue(sqs_client, queue_url):
+def purge_queue(sqs_client: Any, queue_url: str) -> None:
     """Purge the SQS queue to prevent new Lambda invocations."""
     try:
         sqs_client.purge_queue(QueueUrl=queue_url)
@@ -55,7 +56,7 @@ def purge_queue(sqs_client, queue_url):
         print(f"Failed to purge queue: {e}")
 
 
-def disable_event_source(lambda_client, function_name):
+def disable_event_source(lambda_client: Any, function_name: str) -> None:
     """Disable SQS event source mappings for a Lambda function."""
     try:
         mappings = lambda_client.list_event_source_mappings(FunctionName=function_name)
@@ -67,7 +68,11 @@ def disable_event_source(lambda_client, function_name):
         print(f"Failed to disable event source for {function_name}: {e}")
 
 
-def wait_for_lambdas_idle(lambda_client, function_names, drain_seconds=420):
+def wait_for_lambdas_idle(
+    lambda_client: Any,
+    function_names: list[str],
+    drain_seconds: int = 420,
+) -> None:
     """Throttle all Lambdas then wait for in-flight invocations to finish.
 
     drain_seconds should be >= the longest Lambda timeout (7 min = 420s for
@@ -94,7 +99,7 @@ def wait_for_lambdas_idle(lambda_client, function_names, drain_seconds=420):
     print("Drain wait complete.")
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> None:
     """CFN custom resource handler for cleanup on stack deletion."""
     safe_event = {k: v for k, v in event.items() if k != "ResponseURL"}
     print(f"Received event: {json.dumps(safe_event)}")

@@ -387,14 +387,13 @@ export default function AgenticaiDeploy({ navigate }: ScreenProps) {
             ));
           })()}
           <Text> </Text>
-          <Text dimColor> Deployment takes ~5-10 mins</Text>
         </BoxPanel>
         <Text> </Text>
         <Text bold color="cyan">
           {' '}
           Deployment Progress
         </Text>
-        <Text dimColor> Wait for ~10-15 mins for the stack to get deployed.</Text>
+        <Text dimColor> Wait for ~5-10 mins for the stack to get deployed.</Text>
         <Text dimColor> View in console:</Text>
         <Text color="cyanBright"> {cfnLink}</Text>
         <Text> </Text>

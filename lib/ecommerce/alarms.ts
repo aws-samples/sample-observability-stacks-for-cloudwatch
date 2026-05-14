@@ -111,6 +111,9 @@ export function createEcommerceAlarms(scope: Construct, props: EcommerceAlarmsPr
   });
 
   // ── Anomaly Detection Alarms ──
+  // CloudWatch anomaly-detection alarms and bands are computed from historical
+  // data for the underlying metric; results are not immediately available after
+  // deployment. It takes at least a few hours before any results are shown.
 
   // Auth Latency Anomaly Detection - using MathExpression with ANOMALY_DETECTION_BAND
   const authLatencyMetric = props.authLambda.metricDuration({

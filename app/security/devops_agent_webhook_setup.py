@@ -10,6 +10,7 @@ The webhook creation is a two-step process:
 
 import json
 import os
+from typing import Any
 
 import boto3
 import botocore.auth
@@ -27,13 +28,17 @@ API_ENDPOINT = f"https://cp.aidevops.{REGION}.api.aws"
 WEBHOOK_SERVICE_NAME = "SecurityOpsAlarmWebhook"
 
 
-def get_sigv4_credentials():
+def get_sigv4_credentials() -> Any:
     """Get credentials for SigV4 signing from the Lambda execution role."""
     session = botocore.session.get_session()
     return session.get_credentials().get_frozen_credentials()
 
 
-def sigv4_request(method, url, body=None):
+def sigv4_request(
+    method: str,
+    url: str,
+    body: str | None = None,
+) -> tuple[int, dict[str, Any]]:
     """Make a SigV4-signed HTTP request to the DevOps Agent API."""
     headers = {"Content-Type": "application/json"}
     request = botocore.awsrequest.AWSRequest(
@@ -57,7 +62,7 @@ def sigv4_request(method, url, body=None):
     ) if response.data else {}
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> None:
     """CFN custom resource handler for DevOps Agent webhook setup."""
     safe_event = {k: v for k, v in event.items() if k != "ResponseURL"}
     print(f"Received event: {json.dumps(safe_event)}")
@@ -98,7 +103,7 @@ def handler(event, context):
         )
 
 
-def find_existing_event_channel_service():
+def find_existing_event_channel_service() -> str | None:
     """Return the serviceId of an existing eventChannel service, or None.
 
     Recovers from "already registered" errors — the account allows only one.
@@ -120,7 +125,7 @@ def find_existing_event_channel_service():
             return None
 
 
-def handle_create(agent_space_id, secret_arn):
+def handle_create(agent_space_id: str, secret_arn: str) -> dict[str, str]:
     """Create webhook via two-step process: RegisterService + AssociateService."""
 
     print("Step 1: Registering eventChannel service")
@@ -202,7 +207,7 @@ def handle_create(agent_space_id, secret_arn):
     return {"service_id": service_id}
 
 
-def handle_delete(agent_space_id, service_id, secret_arn):
+def handle_delete(agent_space_id: str, service_id: str, secret_arn: str) -> None:
     """Clean up: disassociate service, deregister it, clear secret."""
 
     if service_id:

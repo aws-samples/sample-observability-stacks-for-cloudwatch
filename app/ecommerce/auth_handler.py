@@ -3,12 +3,20 @@ import random
 import time
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 # SYNTHETIC DATA ONLY — JWT tokens (jwt-{uuid}) and user IDs are simulated.
 # No real authentication or credentials are involved.
 
 
-def log_structured(level, service, action, correlation_id, message="", **kwargs):
+def log_structured(
+    level: str,
+    service: str,
+    action: str,
+    correlation_id: str,
+    message: str = "",
+    **kwargs: Any,
+) -> None:
     """Emit a structured JSON log entry."""
     entry = {
         "timestamp": datetime.now(UTC).isoformat(),
@@ -22,7 +30,14 @@ def log_structured(level, service, action, correlation_id, message="", **kwargs)
     print(json.dumps(entry))
 
 
-def emit_emf_metric(service, metric_name, value, unit, dimensions=None, **properties):
+def emit_emf_metric(
+    service: str,
+    metric_name: str,
+    value: float,
+    unit: str,
+    dimensions: dict[str, str] | None = None,
+    **properties: Any,
+) -> None:
     """Emit a CloudWatch EMF metric."""
     emf = {
         "_aws": {
@@ -46,7 +61,7 @@ def emit_emf_metric(service, metric_name, value, unit, dimensions=None, **proper
     print(json.dumps(emf))
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> dict[str, Any]:
     """Auth Lambda - authenticates users with injection support."""
     start = time.time()
 

@@ -31,25 +31,19 @@ export class AgentEvaluation extends Construct {
       }),
     });
 
+    const stackNameUnderscore = props.stackName.replace(/-/g, '_');
+
     evalExecutionRole.addToPolicy(
       new iam.PolicyStatement({
-        sid: 'EvalCloudWatchRead',
-        actions: [
-          'logs:GetLogEvents',
-          'logs:FilterLogEvents',
-          'logs:DescribeLogGroups',
-          'logs:DescribeLogStreams',
-          'logs:StartQuery',
-          'logs:StopQuery',
-          'logs:GetQueryResults',
-        ],
+        sid: 'CloudWatchLogReadStatement',
+        actions: ['logs:DescribeLogGroups', 'logs:GetQueryResults', 'logs:StartQuery'],
         resources: ['*'],
       }),
     );
 
     evalExecutionRole.addToPolicy(
       new iam.PolicyStatement({
-        sid: 'EvalCloudWatchWrite',
+        sid: 'CloudWatchLogWriteStatement',
         actions: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:PutLogEvents'],
         resources: [`arn:aws:logs:${props.region}:${props.account}:log-group:/aws/bedrock-agentcore/evaluations/*`],
       }),
@@ -57,22 +51,27 @@ export class AgentEvaluation extends Construct {
 
     evalExecutionRole.addToPolicy(
       new iam.PolicyStatement({
-        sid: 'EvalBedrockInvoke',
-        actions: ['bedrock:InvokeModel'],
-        resources: [`arn:aws:bedrock:${props.region}::foundation-model/*`],
+        sid: 'CloudWatchIndexPolicyStatement',
+        actions: ['logs:DescribeIndexPolicies', 'logs:PutIndexPolicy'],
+        resources: [
+          `arn:aws:logs:${props.region}:${props.account}:log-group:aws/spans`,
+          `arn:aws:logs:${props.region}:${props.account}:log-group:aws/spans:*`,
+        ],
       }),
     );
 
     evalExecutionRole.addToPolicy(
       new iam.PolicyStatement({
-        sid: 'EvalAgentCoreAccess',
-        actions: ['bedrock-agentcore:GetEvaluator', 'bedrock-agentcore:ListEvaluators'],
-        resources: ['*'],
+        sid: 'BedrockInvokeStatement',
+        actions: ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream'],
+        resources: [
+          `arn:aws:bedrock:${props.region}::foundation-model/*`,
+          `arn:aws:bedrock:${props.region}:${props.account}:inference-profile/*`,
+        ],
       }),
     );
 
     // Online evaluation config — continuous monitoring with builtin evaluators
-    const stackNameUnderscore = props.stackName.replace(/-/g, '_');
     const onlineEvalConfig = new cdk.CfnResource(this, 'OnlineEvaluationConfig', {
       type: 'AWS::BedrockAgentCore::OnlineEvaluationConfig',
       properties: {
@@ -94,10 +93,10 @@ export class AgentEvaluation extends Construct {
         ],
         Rule: {
           SamplingConfig: {
-            SamplingPercentage: 100,
+            SamplingPercentage: 55,
           },
           SessionConfig: {
-            SessionTimeoutMinutes: 5,
+            SessionTimeoutMinutes: 1,
           },
         },
       },

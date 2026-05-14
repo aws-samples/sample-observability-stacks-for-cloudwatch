@@ -1,4 +1,5 @@
 import logging
+from typing import Any
 
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
 from strands import Agent, tool
@@ -12,7 +13,7 @@ app = BedrockAgentCoreApp()
 MODEL_ID = "us.amazon.nova-2-lite-v1:0"
 
 
-def _make_model():
+def _make_model() -> BedrockModel:
     return BedrockModel(model_id=MODEL_ID)
 
 
@@ -136,7 +137,7 @@ aws_agent = Agent(
 # ── Conditional edge functions ──
 
 
-def is_aws_query(state):
+def is_aws_query(state: Any) -> bool:
     """Route to AWS agent if classifier says AWS."""
     classifier_result = state.results.get("classifier")
     if not classifier_result:
@@ -145,7 +146,7 @@ def is_aws_query(state):
     return "AWS" in result_text.upper()
 
 
-def is_general_query(state):
+def is_general_query(state: Any) -> bool:
     """Route to general agent if classifier says GENERAL."""
     classifier_result = state.results.get("classifier")
     if not classifier_result:
@@ -175,7 +176,10 @@ graph = builder.build()
 
 
 @app.entrypoint
-async def invoke(payload=None, context=None):
+async def invoke(
+    payload: dict[str, Any] | None = None,
+    context: Any = None,
+) -> dict[str, Any]:
     query = payload.get("prompt", "Hello") if payload else "Hello"
     logger.info("Query: %s", query[:100])
 

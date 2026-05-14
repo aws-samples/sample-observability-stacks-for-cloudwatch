@@ -3,12 +3,20 @@ import random
 import time
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 # SYNTHETIC DATA ONLY — All PII, tokens, IPs, and addresses in this handler
 # are randomly generated for demo purposes. No real user data is logged.
 
 
-def log_structured(level, service, action, correlation_id, message="", **kwargs):
+def log_structured(
+    level: str,
+    service: str,
+    action: str,
+    correlation_id: str,
+    message: str = "",
+    **kwargs: Any,
+) -> None:
     """Generate structured JSON log entry."""
     entry = {
         "timestamp": datetime.now(UTC).isoformat(),
@@ -22,7 +30,14 @@ def log_structured(level, service, action, correlation_id, message="", **kwargs)
     print(json.dumps(entry))
 
 
-def emit_emf_metric(service, metric_name, value, unit, dimensions=None, **properties):
+def emit_emf_metric(
+    service: str,
+    metric_name: str,
+    value: float,
+    unit: str,
+    dimensions: dict[str, str] | None = None,
+    **properties: Any,
+) -> None:
     """Emit CloudWatch EMF (Embedded Metric Format) log."""
     emf = {
         "_aws": {
@@ -46,7 +61,11 @@ def emit_emf_metric(service, metric_name, value, unit, dimensions=None, **proper
     print(json.dumps(emf))
 
 
-def generate_audit_log(correlation_id, event_type, **kwargs):
+def generate_audit_log(
+    correlation_id: str,
+    event_type: str,
+    **kwargs: Any,
+) -> dict[str, Any]:
     """Generate an audit log entry with detailed information."""
 
     # Simulate detailed request/response bodies
@@ -263,7 +282,7 @@ def generate_audit_log(correlation_id, event_type, **kwargs):
     return audit_entry
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> dict[str, Any]:
     """Audit Lambda - generates audit logs for compliance."""
     start = time.time()
 

@@ -1,4 +1,5 @@
 import time
+from typing import Any
 
 import boto3
 import cfnresponse
@@ -6,7 +7,7 @@ import cfnresponse
 client = boto3.client("networkmonitor")
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> None:
     try:
         props = event["ResourceProperties"]
         monitor_name = props["MonitorName"]

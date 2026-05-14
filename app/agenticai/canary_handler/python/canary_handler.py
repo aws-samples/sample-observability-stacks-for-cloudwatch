@@ -19,6 +19,7 @@ import os
 import random
 import time
 import uuid
+from typing import Any
 
 import boto3
 from aws_synthetics.common import synthetics_logger as logger
@@ -29,14 +30,14 @@ PROMPTS = [
 ]
 
 
-def _make_traceparent():
+def _make_traceparent() -> str:
     """Generate a W3C traceparent with sampled flag set."""
     trace_id = uuid.uuid4().hex
     span_id = uuid.uuid4().hex[:16]
     return f"00-{trace_id}-{span_id}-01"
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> str:
     runtime_arn = os.environ.get("AGENT_RUNTIME_ARN")
     region = os.environ.get("AWS_REGION", "us-east-1")
     test_prompt = random.choice(PROMPTS)

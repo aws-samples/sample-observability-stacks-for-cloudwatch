@@ -2,6 +2,7 @@ import contextlib
 import json
 import os
 import time
+from typing import Any
 
 import boto3
 import cfnresponse
@@ -26,7 +27,7 @@ CODEBUILD_LOG_PREFIXES = [
 CANARY_NAME = "agenticai-agent-health"
 
 
-def find_log_groups_by_prefix(logs_client, prefix):
+def find_log_groups_by_prefix(logs_client: Any, prefix: str) -> list[str]:
     groups = []
     paginator = logs_client.get_paginator("describe_log_groups")
     for page in paginator.paginate(logGroupNamePrefix=prefix):
@@ -35,7 +36,7 @@ def find_log_groups_by_prefix(logs_client, prefix):
     return groups
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> None:
     safe_event = {k: v for k, v in event.items() if k != "ResponseURL"}
     print(f"Received event: {json.dumps(safe_event)}")
 
@@ -69,8 +70,6 @@ def handler(event, context):
 
     deleted = []
     for lg in sorted(to_delete):
-        if lg == OWN_LOG_GROUP:
-            continue
         try:
             logs_client.delete_log_group(logGroupName=lg)
             deleted.append(lg)
@@ -90,11 +89,9 @@ def handler(event, context):
         },
     )
 
-    # Allow CloudWatch Logs agent to flush before deleting our own log group
-    time.sleep(2)
+    # Drain the Logs agent so buffered prints don't recreate the log group.
+    time.sleep(60)
 
-    # Delete our own log group last. With systemLogLevel=WARN the Lambda
-    # runtime won't write START/END/REPORT after this, so CloudWatch
-    # won't recreate the log group.
+    # Final self-delete catches any recreation during the drain.
     with contextlib.suppress(Exception):
         logs_client.delete_log_group(logGroupName=OWN_LOG_GROUP)

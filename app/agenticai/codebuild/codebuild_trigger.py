@@ -11,6 +11,7 @@ Resource Properties (from CDK CustomResource):
 import json
 import logging
 import time
+from typing import Any
 
 import boto3
 import cfnresponse
@@ -21,7 +22,7 @@ logger.setLevel(logging.INFO)
 codebuild = boto3.client("codebuild")
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> None:
     safe_event = {k: v for k, v in event.items() if k != "ResponseURL"}
     logger.info("Received event: %s", json.dumps(safe_event))
     try:

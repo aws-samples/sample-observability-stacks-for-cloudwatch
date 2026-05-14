@@ -49,6 +49,9 @@ export class AgentRuntimeConstruct extends Construct {
       }),
     );
 
+    // ecr:GetAuthorizationToken does not support resource-level permissions;
+    // '*' is the only valid resource value.
+    // https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonelasticcontainerregistry.html
     this.agentExecutionRole.addToPolicy(
       new iam.PolicyStatement({
         sid: 'ECRTokenAccess',
@@ -88,6 +91,9 @@ export class AgentRuntimeConstruct extends Construct {
       }),
     );
 
+    // X-Ray tracing actions do not support resource-level permissions; '*' is
+    // the only valid resource value per AWS service-authorization docs:
+    // https://docs.aws.amazon.com/service-authorization/latest/reference/list_awsx-ray.html
     this.agentExecutionRole.addToPolicy(
       new iam.PolicyStatement({
         sid: 'XRayTracing',
@@ -101,6 +107,10 @@ export class AgentRuntimeConstruct extends Construct {
       }),
     );
 
+    // cloudwatch:PutMetricData does not support resource-level permissions;
+    // '*' is the only valid resource value. The namespace condition restricts
+    // writes to the bedrock-agentcore namespace.
+    // https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazoncloudwatch.html
     this.agentExecutionRole.addToPolicy(
       new iam.PolicyStatement({
         sid: 'CloudWatchMetrics',
@@ -173,6 +183,9 @@ export class AgentRuntimeConstruct extends Construct {
       defaultValue: 0,
     });
 
+    // `aws/spans` is the account-level system log group that AgentCore
+    // Transaction Search writes to. Must be enabled before deploying this
+    // stack (CLI auto-enables; standalone deploys: see README prerequisites).
     const spansLogGroup = logs.LogGroup.fromLogGroupName(this, 'SpansLogGroup', 'aws/spans');
 
     new logs.MetricFilter(this, 'ToolUseMetricFilter', {

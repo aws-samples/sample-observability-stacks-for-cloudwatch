@@ -26,6 +26,12 @@ export class EcommerceMarketplaceSampleApplication extends cdk.Stack {
 
     const ecommerceCode = lambda.Code.fromAsset(path.join(__dirname, '../app/ecommerce'));
 
+    const cfnResponseLayer = new lambda.LayerVersion(this, 'CfnResponseLayer', {
+      code: lambda.Code.fromAsset(path.join(__dirname, '../app/shared')),
+      compatibleRuntimes: [lambda.Runtime.PYTHON_3_14],
+      description: 'Shared cfnresponse helper for Custom Resource Lambdas',
+    });
+
     const authConstruct = new LambdaWithLogGroup(this, 'Auth', {
       functionName: 'ecommerce-auth',
       handler: 'auth_handler.handler',
@@ -204,6 +210,7 @@ export class EcommerceMarketplaceSampleApplication extends cdk.Stack {
       handler: 'queue_seeder.handler',
       timeout: cdk.Duration.seconds(30),
       code: lambda.Code.fromAsset(path.join(__dirname, '../app/ecommerce')),
+      layers: [cfnResponseLayer],
     });
 
     // Grant seeder Lambda permission to send messages to the queue
@@ -220,8 +227,6 @@ export class EcommerceMarketplaceSampleApplication extends cdk.Stack {
       properties: {
         QueueUrl: phaseExecutionQueue.queueUrl,
         PhasesConfig: JSON.stringify(phasesConfig),
-        // Add timestamp to force re-seeding on each deployment
-        DeploymentTimestamp: Date.now().toString(),
       },
     });
 
@@ -267,6 +272,7 @@ export class EcommerceMarketplaceSampleApplication extends cdk.Stack {
       handler: 'sns_cleanup.handler',
       timeout: cdk.Duration.seconds(60),
       code: lambda.Code.fromAsset(path.join(__dirname, '../app/ecommerce')),
+      layers: [cfnResponseLayer],
     });
 
     // Grant permissions for the cleanup Lambda
@@ -359,6 +365,7 @@ export class EcommerceMarketplaceSampleApplication extends cdk.Stack {
       loggingFormat: lambda.LoggingFormat.JSON,
       systemLogLevelV2: lambda.SystemLogLevel.WARN,
       code: lambda.Code.fromAsset(path.join(__dirname, '../app/ecommerce')),
+      layers: [cfnResponseLayer],
     });
     stackCleanupLambda.addToRolePolicy(
       new iam.PolicyStatement({
@@ -421,8 +428,6 @@ export class EcommerceMarketplaceSampleApplication extends cdk.Stack {
     const stackCleanup = new cdk.CustomResource(this, 'StackCleanup', {
       serviceToken: stackCleanupLambda.functionArn,
       properties: {
-        // Force update on each deployment
-        DeploymentTimestamp: Date.now().toString(),
         QueueUrl: phaseExecutionQueue.queueUrl,
         OrchestratorFunctionName: usersLambda.functionName,
       },

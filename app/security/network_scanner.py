@@ -14,6 +14,7 @@ import os
 import socket
 import urllib.request
 from datetime import UTC, datetime
+from typing import Any
 
 from models import BASELINE_PATHS, Phase
 
@@ -23,7 +24,7 @@ SOCKET_TIMEOUT = 0.5  # seconds per connection attempt
 HTTP_TIMEOUT = 2  # seconds for full HTTP request/response
 
 
-def _now_iso():
+def _now_iso() -> str:
     now = datetime.now(UTC)
     return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
 
@@ -35,7 +36,14 @@ def _severity_for_phase(phase: str) -> str:
         return "HIGH"
 
 
-def _log(level, action, phase, target_ip, port_range_str, extra=None):
+def _log(
+    level: str,
+    action: str,
+    phase: str,
+    target_ip: str,
+    port_range_str: str,
+    extra: dict[str, Any] | None = None,
+) -> None:
     """Emit a structured JSON log line to stdout."""
     entry = {
         "timestamp": _now_iso(),
@@ -54,7 +62,7 @@ def _log(level, action, phase, target_ip, port_range_str, extra=None):
     print(json.dumps(entry))
 
 
-def _attempt_connection(target_ip, port):
+def _attempt_connection(target_ip: str, port: int) -> bool:
     """Try a TCP connection to target_ip:port. Returns True if accepted."""
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -66,7 +74,7 @@ def _attempt_connection(target_ip, port):
         return False
 
 
-def _http_get(target_ip, port):
+def _http_get(target_ip: str, port: int) -> tuple[bool, int]:
     """Send an HTTP GET request to target_ip:port and read the response.
 
     Returns (True, bytes_received) on success, (False, 0) on failure.
@@ -90,7 +98,7 @@ def _http_get(target_ip, port):
         return False, 0
 
 
-def handler(event, context):
+def handler(event: dict, context: Any) -> dict[str, Any]:
     phase = event.get("phase", "baseline")
     target_ip = event.get("target_ip")
     if not target_ip:
