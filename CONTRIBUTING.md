@@ -6,7 +6,6 @@ documentation, we greatly value feedback and contributions from our community.
 Please read through this document before submitting any issues or pull requests to ensure we have all the necessary
 information to effectively respond to your bug report or contribution.
 
-
 ## Reporting Bugs/Feature Requests
 
 We welcome you to use the GitHub issue tracker to report bugs or suggest features.
@@ -14,16 +13,16 @@ We welcome you to use the GitHub issue tracker to report bugs or suggest feature
 When filing an issue, please check existing open, or recently closed, issues to make sure somebody else hasn't already
 reported the issue. Please try to include as much information as you can. Details like these are incredibly useful:
 
-* A reproducible test case or series of steps
-* The version of our code being used
-* Any modifications you've made relevant to the bug
-* Anything unusual about your environment or deployment
-
+- A reproducible test case or series of steps
+- The version of our code being used
+- Any modifications you've made relevant to the bug
+- Anything unusual about your environment or deployment
 
 ## Contributing via Pull Requests
+
 Contributions via pull requests are much appreciated. Before sending us a pull request, please ensure that:
 
-1. You are working against the latest source on the *main* branch.
+1. You are working against the latest source on the _main_ branch.
 2. You check existing open, and recently merged, pull requests to make sure someone else hasn't addressed the problem already.
 3. You open an issue to discuss any significant work - we would hate for your time to be wasted.
 
@@ -39,20 +38,84 @@ To send us a pull request, please:
 GitHub provides additional document on [forking a repository](https://help.github.com/articles/fork-a-repo/) and
 [creating a pull request](https://help.github.com/articles/creating-a-pull-request/).
 
-
 ## Finding contributions to work on
+
 Looking at the existing issues is a great way to find something to contribute on. As our projects, by default, use the default GitHub issue labels (enhancement/bug/duplicate/help wanted/invalid/question/wontfix), looking at any 'help wanted' issues is a great place to start.
 
+## Linting & Formatting
+
+This project uses [ESLint](https://eslint.org/) for TypeScript/JSX, [Prettier](https://prettier.io/) for code formatting, and [Ruff](https://docs.astral.sh/ruff/) for Python.
+
+### Running Linters
+
+```bash
+# TypeScript/JSX — check for code quality issues
+npm run lint
+
+# TypeScript/JSX — auto-fix issues
+npm run lint:fix
+
+# TypeScript/JSX — check formatting
+npm run format:check
+
+# TypeScript/JSX — auto-format
+npm run format
+
+# Python — check for issues
+ruff check app/
+
+# Python — auto-fix issues
+ruff check app/ --fix
+
+# Python — format
+ruff format app/
+```
+
+### Pre-commit Hooks
+
+After running `pre-commit install` (see Security Scanning section below), the following hooks run automatically on every commit:
+
+- **ESLint** — TypeScript/JSX code quality
+- **Prettier** — TypeScript/JSX formatting
+- **Ruff** — Python linting and formatting
+
+If any check fails, the commit is blocked until the issues are fixed.
+
+## Security Scanning (Required Before Opening a PR)
+
+### Prerequisites
+
+- **Python 3.10+**
+- **[UV](https://docs.astral.sh/uv/)** — install with `curl -sSfL https://astral.sh/uv/install.sh | sh`
+- **[pre-commit](https://pre-commit.com/)** — install with `pip install pre-commit`
+
+### Setup
+
+1. Install the git hooks in your local clone:
+
+   ```bash
+   pre-commit install
+   ```
+
+2. Run the security scan before opening a PR:
+
+   ```bash
+   npm run run-ash
+   ```
+
+> **Note:** Running `pre-commit install` activates both the linting hooks (ESLint, Prettier, Ruff) and the ASH security scanning hook. Linting hooks run automatically on every commit. ASH needs to be manually executed with `npm run run-ash` as it can take time to run.
+
+Run all linting and security checks against version-controlled source files only, not build artifacts or generated output.
 
 ## Code of Conduct
+
 This project has adopted the [Amazon Open Source Code of Conduct](https://aws.github.io/code-of-conduct).
 For more information see the [Code of Conduct FAQ](https://aws.github.io/code-of-conduct-faq) or contact
 opensource-codeofconduct@amazon.com with any additional questions or comments.
 
-
 ## Security issue notifications
-If you discover a potential security issue in this project we ask that you notify AWS/Amazon Security via our [vulnerability reporting page](http://aws.amazon.com/security/vulnerability-reporting/). Please do **not** create a public github issue.
 
+If you discover a potential security issue in this project we ask that you notify AWS/Amazon Security via our [vulnerability reporting page](http://aws.amazon.com/security/vulnerability-reporting/). Please do **not** create a public github issue.
 
 ## Licensing
 

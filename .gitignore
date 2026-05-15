@@ -1,0 +1,57 @@
+*.js
+!jest.config.js
+!cli/aws.js
+!cli/constants.js
+!cli/state.js
+!cli/ui.js
+*.d.ts
+!cli/aws.d.ts
+!cli/constants.d.ts
+!cli/state.d.ts
+!cli/ui.d.ts
+node_modules
+
+# CDK asset staging directory
+.cdk.staging
+cdk.out
+cdk.out.deploy
+cdk.out.destroy
+
+# Kiro specs
+.kiro/
+
+.cwl_sample_stacks_state
+response.json
+
+# macOS
+.DS_Store
+
+# ASH security scan output
+.ash/
+
+# Development tool configs (user-specific)
+mise.toml
+
+# Python
+app/ecommerce/bin/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+cdk.out.security-deploy
+cdk.out.agenticai-deploy
