@@ -28,6 +28,7 @@ type TeardownPhase = 'confirm' | 'initiating' | 'done' | 'error';
 interface TeardownState {
   phase: TeardownPhase;
   errorMessage: string;
+  region: string;
 }
 
 interface TeardownSharedProps extends ScreenProps {
@@ -41,6 +42,7 @@ export default function TeardownShared({ navigate, config }: TeardownSharedProps
   const [teardown, setTeardown] = useState<TeardownState>({
     phase: 'confirm',
     errorMessage: '',
+    region: '',
   });
 
   const handleConfirm = (confirmed: boolean) => {
@@ -48,18 +50,19 @@ export default function TeardownShared({ navigate, config }: TeardownSharedProps
       navigate(config.routes.cancel);
       return;
     }
-    setTeardown({ phase: 'initiating', errorMessage: '' });
+    setTeardown({ phase: 'initiating', errorMessage: '', region: REGION });
   };
 
   // Phase: initiating — fire delete-stack and move to done
   useEffect(() => {
     if (teardown.phase !== 'initiating') return;
 
-    const [ok, err] = aws.initiateStackDelete(config.cdkStackName, REGION) as [boolean, string];
+    const [ok, err] = aws.initiateStackDelete(config.cdkStackName, teardown.region) as [boolean, string];
     if (!ok) {
       setTeardown({
         phase: 'error',
         errorMessage: `Failed to initiate deletion of ${config.cdkStackName}\n\n${err}\n\nTip: Check the AWS Console for more details, or try again later.`,
+        region: teardown.region,
       });
       return;
     }
@@ -72,7 +75,7 @@ export default function TeardownShared({ navigate, config }: TeardownSharedProps
       config.onDeleteSuccess({ state, updateState });
     }
 
-    setTeardown({ phase: 'done', errorMessage: '' });
+    setTeardown({ phase: 'done', errorMessage: '', region: teardown.region });
   }, [teardown.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // --- Render ---
@@ -117,7 +120,8 @@ export default function TeardownShared({ navigate, config }: TeardownSharedProps
   }
 
   if (teardown.phase === 'done') {
-    const cfnLink = generateCfnLink(REGION, config.cdkStackName);
+    const doneRegion = teardown.region;
+    const cfnLink = generateCfnLink(doneRegion, config.cdkStackName);
     return (
       <Box flexDirection="column">
         <Banner />
@@ -142,20 +146,20 @@ export default function TeardownShared({ navigate, config }: TeardownSharedProps
           <Text dimColor> # Check stack status</Text>
           <Text color="cyan">
             {' '}
-            aws cloudformation describe-stacks --stack-name {config.cdkStackName} --region {REGION} --query
+            aws cloudformation describe-stacks --stack-name {config.cdkStackName} --region {doneRegion} --query
             "Stacks[0].StackStatus" --output text
           </Text>
           <Text> </Text>
           <Text dimColor> # Wait for deletion to complete</Text>
           <Text color="cyan">
             {' '}
-            aws cloudformation wait stack-delete-complete --stack-name {config.cdkStackName} --region {REGION}
+            aws cloudformation wait stack-delete-complete --stack-name {config.cdkStackName} --region {doneRegion}
           </Text>
           <Text> </Text>
           <Text dimColor> # Force delete if stuck</Text>
           <Text color="cyan">
             {' '}
-            aws cloudformation delete-stack --stack-name {config.cdkStackName} --region {REGION}
+            aws cloudformation delete-stack --stack-name {config.cdkStackName} --region {doneRegion}
           </Text>
         </BoxPanel>
         <Text> </Text>
